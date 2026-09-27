@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home Server Dashboard - SoloHost</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { 500: '#6366f1', 600: '#4f46e5' }
+          }
+        }
+      }
+    }
+  </script>
+<style>.paf-made-by{position:fixed;right:8px;bottom:8px;width:min(72px,12vw);max-width:12vw;height:auto;object-fit:contain;opacity:.5;background:transparent;padding:0;border:0;box-shadow:none;filter:none;pointer-events:none;z-index:30}</style></head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-200">
+  <!-- Header -->
+  <header class="bg-slate-800 border-b border-slate-700 px-6 py-4 flex justify-between items-center shadow">
+    <div class="flex items-center space-x-3">
+      <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-lg text-white">
+        HS
+      </div>
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">SoloHost Server Dashboard</h1>
+        <p class="text-xs text-slate-400">System status, containers and resource monitoring</p>
+      </div>
+    </div>
+    <div class="flex items-center space-x-4">
+      <button id="themeToggle" class="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 transition">
+        🌓 Theme
+      </button>
+      <span class="flex items-center text-xs text-emerald-400 bg-emerald-950/60 border border-emerald-800 px-3 py-1 rounded-full">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse mr-2"></span> Live
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-6 space-y-6">
+    <!-- Alerts Banner -->
+    <div id="alertBanner" class="bg-amber-950/50 border border-amber-800/80 p-4 rounded-xl flex items-start space-x-3 text-amber-200 hidden">
+      <span class="text-xl">⚠️</span>
+      <div class="flex-1">
+        <h3 class="font-semibold text-sm">Active System Notice</h3>
+        <p id="alertText" class="text-xs text-amber-300 mt-0.5"></p>
+      </div>
+    </div>
+
+    <!-- Metrics Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div class="bg-slate-800 border border-slate-700/80 p-5 rounded-xl shadow-sm">
+        <div class="flex justify-between items-center text-slate-400 text-xs font-medium uppercase tracking-wider">
+          <span>CPU Usage</span>
+          <span>⚡</span>
+        </div>
+        <div class="mt-3 flex items-baseline">
+          <span id="cpuVal" class="text-3xl font-bold text-white">--</span>
+          <span class="ml-1 text-slate-400 text-sm">%</span>
+        </div>
+        <div class="w-full bg-slate-700 h-1.5 rounded-full mt-3 overflow-hidden">
+          <div id="cpuBar" class="bg-indigo-500 h-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-slate-800 border border-slate-700/80 p-5 rounded-xl shadow-sm">
+        <div class="flex justify-between items-center text-slate-400 text-xs font-medium uppercase tracking-wider">
+          <span>Memory Usage</span>
+          <span>🧠</span>
+        </div>
+        <div class="mt-3 flex items-baseline">
+          <span id="memVal" class="text-3xl font-bold text-white">--</span>
+          <span class="ml-1 text-slate-400 text-sm">%</span>
+        </div>
+        <div class="w-full bg-slate-700 h-1.5 rounded-full mt-3 overflow-hidden">
+          <div id="memBar" class="bg-emerald-500 h-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-slate-800 border border-slate-700/80 p-5 rounded-xl shadow-sm">
+        <div class="flex justify-between items-center text-slate-400 text-xs font-medium uppercase tracking-wider">
+          <span>Disk Storage</span>
+          <span>💾</span>
+        </div>
+        <div class="mt-3 flex items-baseline">
+          <span id="diskVal" class="text-3xl font-bold text-white">78</span>
+          <span class="ml-1 text-slate-400 text-sm">%</span>
+        </div>
+        <div class="w-full bg-slate-700 h-1.5 rounded-full mt-3 overflow-hidden">
+          <div class="bg-amber-500 h-full" style="width: 78%"></div>
+        </div>
+      </div>
+
+      <div class="bg-slate-800 border border-slate-700/80 p-5 rounded-xl shadow-sm">
+        <div class="flex justify-between items-center text-slate-400 text-xs font-medium uppercase tracking-wider">
+          <span>Server Uptime</span>
+          <span>⏱️</span>
+        </div>
+        <div class="mt-3 flex items-baseline">
+          <span id="uptimeVal" class="text-xl font-bold text-white">5 days</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-3">SoloHost v0.6.3 Engine</p>
+      </div>
+    </div>
+
+    <!-- Running Apps Table -->
+    <div class="bg-slate-800 border border-slate-700/80 rounded-xl overflow-hidden shadow-sm">
+      <div class="px-6 py-4 border-b border-slate-700 flex justify-between items-center">
+        <h2 class="font-bold text-base">SoloHost Containers</h2>
+        <button onclick="loadData()" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg transition">
+          🔄 Refresh
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-900/50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
+              <th class="py-3 px-6">Application</th>
+              <th class="py-3 px-6">Status</th>
+              <th class="py-3 px-6">Port</th>
+              <th class="py-3 px-6">Uptime</th>
+              <th class="py-3 px-6 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="appsList" class="divide-y divide-slate-700 text-sm">
+            <!-- Dynamic rows -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer with required badge -->
+  <footer class="py-4 text-center text-xs text-slate-500 border-t border-slate-800 mt-auto">
+    <span class="paf-made-by">Made with App Builder — Pi SoloHost</span>
+  </footer>
+
+  <script>
+    async function loadData() {
+      try {
+        const metricsRes = await fetch('/api/metrics');
+        const metrics = await metricsRes.json();
+        document.getElementById('cpuVal').innerText = metrics.cpu;
+        document.getElementById('cpuBar').style.width = metrics.cpu + '%';
+        document.getElementById('memVal').innerText = metrics.memory;
+        document.getElementById('memBar').style.width = metrics.memory + '%';
+        document.getElementById('uptimeVal').innerText = metrics.uptime;
+
+        const appsRes = await fetch('/api/apps');
+        const apps = await appsRes.json();
+        const tbody = document.getElementById('appsList');
+        tbody.innerHTML = '';
+        apps.forEach(app => {
+          const isRunning = app.status === 'running';
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-slate-750 transition';
+          tr.innerHTML = `
+            <td class="py-4 px-6 font-semibold flex items-center space-x-2">
+              <span>${app.name}</span>
+            </td>
+            <td class="py-4 px-6">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                isRunning ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-rose-950 text-rose-400 border border-rose-800'
+              }">
+                <span class="w-1.5 h-1.5 rounded-full ${isRunning ? 'bg-emerald-400' : 'bg-rose-400'} mr-1.5"></span>
+                ${app.status}
+              </span>
+            </td>
+            <td class="py-4 px-6 font-mono text-xs text-slate-300">:${app.port}</td>
+            <td class="py-4 px-6 text-slate-400 text-xs">${app.uptime}</td>
+            <td class="py-4 px-6 text-right space-x-2">
+              <button onclick="triggerAction(${app.id}, '${isRunning ? 'restart' : 'start'}')" class="text-xs bg-indigo-600/80 hover:bg-indigo-600 text-white px-3 py-1 rounded transition">
+                ${isRunning ? 'Restart' : 'Start'}
+              </button>
+              <button onclick="triggerAction(${app.id}, 'stop')" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-300 px-3 py-1 rounded transition">
+                Stop
+              </button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        const alertsRes = await fetch('/api/alerts');
+        const alerts = await alertsRes.json();
+        if (alerts.length > 0) {
+          document.getElementById('alertBanner').classList.remove('hidden');
+          document.getElementById('alertText').innerText = alerts[0].message;
+        }
+      } catch (err) {
+        console.error('Failed to load dashboard data', err);
+      }
+    }
+
+    async function triggerAction(id, action) {
+      try {
+        await fetch(`/api/apps/${id}/action`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action })
+        });
+        loadData();
+      } catch (err) {
+        alert('Action failed');
+      }
+    }
+
+    // Theme toggle
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      document.body.classList.toggle('bg-slate-900');
+      document.body.classList.toggle('bg-slate-100');
+      document.body.classList.toggle('text-slate-100');
+      document.body.classList.toggle('text-slate-900');
+    });
+
+    loadData();
+    setInterval(loadData, 5000);
+  </script>
+<img class="paf-made-by" src="/made-by.png" alt="Made with App Builder — Pi SoloHost"></body>
+</html>
