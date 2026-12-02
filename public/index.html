@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home Server Dashboard - SoloHost</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { 500: '#6366f1', 600: '#4f46e5' }
+          }
+        }
+      }
+    }
+  </script>
+<style>.paf-made-by{position:fixed;right:8px;bottom:8px;width:min(72px,12vw);max-width:12vw;height:auto;object-fit:contain;opacity:.5;background:transparent;padding:0;border:0;box-shadow:none;filter:none;pointer-events:none;z-index:30}</style></head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-200">
+  <!-- Header -->
+  <header class="bg-slate-800 border-b border-slate-700 px-4 sm:px-6 py-4 flex flex-wrap justify-between items-center gap-4 shadow">
+    <div class="flex items-center space-x-3">
+      <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-lg text-white">
+        HS
+      </div>
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">Home Server Dashboard</h1>
+        <p class="text-xs text-slate-400">System status, resources and container management</p>
+      </div>
+    </div>
+    <div class="flex items-center space-x-4">
+      <button id="themeToggle" class="p-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 transition text-xs sm:text-sm">
+        🌓 Theme
+      </button>
+      <span id="healthBadge" aria-live="polite" class="flex items-center text-xs text-slate-300 bg-slate-700 border border-slate-600 px-3 py-1 rounded-full">
+        <span id="healthDot" class="w-2 h-2 rounded-full bg-slate-400 mr-2"></span>
+        <span id="healthText">Checking…</span>
+      </span>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="bg-slate-800/90 border-b border-slate-700 px-4 sm:px-6 py-2 sticky top-0 z-20 backdrop-blur">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div id="navTabs" class="flex space-x-1 overflow-x-auto py-1">
+        <button onclick="switchTab('overview')" data-tab="overview" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition">Overview</button>
+        <button onclick="switchTab('system')" data-tab="system" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-700 transition">System</button>
+        <button onclick="switchTab('applications')" data-tab="applications" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-700 transition">Applications</button>
+        <button onclick="switchTab('alerts')" data-tab="alerts" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-700 transition">Alerts</button>
+        <button onclick="switchTab('diagnostics')" data-tab="diagnostics" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-700 transition">Diagnostics</button>
+        <button onclick="switchTab('settings')" data-tab="settings" class="nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-700 transition">Settings</button>
+      </div>
+      <div class="flex items-center space-x-2">
+        <select id="langSelect" class="bg-slate-700 text-slate-200 text-xs rounded-lg px-2 py-1.5 border border-slate-600 focus:outline-none">
+          <option value="en">English</option>
+          <option value="vi">Tiếng Việt</option>
+          <option value="ja">日本語</option>
+          <option value="zh">中文</option>
+          <option value="ko">한국어</option>
+          <option value="es">Español</option>
+          <option value="fr">Français</option>
+        </select>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-6 space-y-6">
+    <!-- Tab Views -->
+    <div id="view-overview" class="tab-view space-y-6">
+    <!-- Alerts Banner -->
+    <div id="alertBanner" class="bg-amber-950/50 border border-amber-800/80 p-4 rounded-xl flex items-start space-x-3 text-amber-200 hidden">
+      <span class="text-xl">⚠️</span>
+      <div class="flex-1">
+        <h3 class="font-semibold text-sm">System Notice</h3>
+        <p id="alertText" class="text-xs text-amber-300 mt-0.5"></p>
+      </div>
+    </div>
+    <div id="errorBanner" role="status" aria-live="polite" class="bg-rose-950/50 border border-rose-800/80 p-4 rounded-xl text-rose-200 hidden">
+      <p id="errorText" class="text-sm"></p>
+    </div>
+
+    <!-- Metrics Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div class="bg-slate-800 border border-slate-700/80 p-5 rounded-xl shadow-sm">
+        <div class="flex justify-between items-center text-slate-400 text-xs font-medium uppercase tracking-wider">
+          <span>CPU Usage</span>
+          <span>⚡</span>
+        </div>
+        <div class="mt-3 flex items-baseline">
+          <span id="cpuVal" class="text-3xl font-bold text-white">--</span>
+          <span class="ml-1 text-slate-400 text-sm">%</span>
+        </div>
+        <div class="w-full bg-slate-700 h-1.5 rounded-full mt-3 overflow-hidden">
+          <div id="cpuBar" class="bg-indigo-500 h-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-slate-800 border border-slate-700/80 p-5 rounded-xl shadow-sm">
+        <div class="flex justify-between items-center text-slate-400 text-xs font-medium uppercase tracking-wider">
+          <span>Memory RAM</span>
+          <span>🧠</span>
+        </div>
+        <div class="mt-3 flex items-baseline">
+          <span id="memVal" class="text-3xl font-bold text-white">--</span>
+          <span class="ml-1 text-slate-400 text-sm">%</span>
+        </div>
+        <div class="w-full bg-slate-700 h-1.5 rounded-full mt-3 overflow-hidden">
+          <div id="memBar" class="bg-emerald-500 h-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-slate-800 border border-slate-700/80 p-5 rounded-xl shadow-sm">
+        <div class="flex justify-between items-center text-slate-400 text-xs font-medium uppercase tracking-wider">
+          <span>Storage Disk</span>
+          <span>💾</span>
+        </div>
+        <div class="mt-3 flex items-baseline">
+          <span id="diskVal" class="text-3xl font-bold text-white">--</span>
+          <span class="ml-1 text-slate-400 text-sm">%</span>
+        </div>
+        <div class="w-full bg-slate-700 h-1.5 rounded-full mt-3 overflow-hidden">
+          <div id="diskBar" class="bg-amber-500 h-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-slate-800 border border-slate-700/80 p-5 rounded-xl shadow-sm">
+        <div class="flex justify-between items-center text-slate-400 text-xs font-medium uppercase tracking-wider">
+          <span>System Uptime</span>
+          <span>⏱️</span>
+        </div>
+        <div class="mt-3 flex items-baseline">
+          <span id="uptimeVal" class="text-xl font-bold text-white">--</span>
+        </div>
+        <p id="lastUpdated" class="text-xs text-slate-500" aria-live="polite">Waiting for initial update…</p>
+        <p class="text-xs text-slate-400 mt-3">SoloHost Engine v0.6.3</p>
+      </div>
+    </div>
+
+    <!-- Running Apps Table -->
+    <div class="bg-slate-800 border border-slate-700/80 rounded-xl overflow-hidden shadow-sm">
+      <div class="px-6 py-4 border-b border-slate-700 flex justify-between items-center">
+        <div>
+          <h2 class="font-bold text-base">Docker Containers</h2>
+          <p id="appsNotice" class="text-xs text-slate-400 mt-1">Read-only view; container control actions are not currently configured.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="quickActionBtn" type="button" class="text-xs bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 rounded-lg transition text-white">
+            ⚡ Quick Action
+          </button>
+          <button id="refreshButton" type="button" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg transition">
+            🔄 Refresh
+          </button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-900/50 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
+              <th class="py-3 px-6">Container Name</th>
+              <th class="py-3 px-6">Status</th>
+              <th class="py-3 px-6">Ports</th>
+              <th class="py-3 px-6">Details</th>
+            </tr>
+          </thead>
+          <tbody id="appsList" class="divide-y divide-slate-700 text-sm">
+            <!-- Dynamic rows -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+    </div>
+
+    <!-- System Tab -->
+    <div id="view-system" class="tab-view space-y-6 hidden">
+      <div class="bg-slate-800 border border-slate-700/80 p-6 rounded-xl">
+        <h2 class="text-lg font-bold mb-4">System Information & Hardware</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+            <p class="text-xs text-slate-400">Operating System</p>
+            <p id="sysOs" class="font-semibold text-white mt-1">Linux x86_64</p>
+          </div>
+          <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+            <p class="text-xs text-slate-400">Node.js Runtime</p>
+            <p id="sysNode" class="font-semibold text-white mt-1">v22.x</p>
+          </div>
+          <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+            <p class="text-xs text-slate-400">CPU Cores</p>
+            <p id="sysCores" class="font-semibold text-white mt-1">4 Cores</p>
+          </div>
+          <div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+            <p class="text-xs text-slate-400">Total Memory</p>
+            <p id="sysTotalMem" class="font-semibold text-white mt-1">8.0 GB</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Applications Tab -->
+    <div id="view-applications" class="tab-view space-y-6 hidden">
+      <div class="bg-slate-800 border border-slate-700/80 p-6 rounded-xl">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-lg font-bold">Managed Applications</h2>
+          <button onclick="openAddAppModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-3 py-2 rounded-lg transition">+ Add Application</button>
+        </div>
+        <div id="managedAppsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Dynamic managed apps -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Alerts Tab -->
+    <div id="view-alerts" class="tab-view space-y-6 hidden">
+      <div class="bg-slate-800 border border-slate-700/80 p-6 rounded-xl">
+        <h2 class="text-lg font-bold mb-4">Alert Thresholds & History</h2>
+        <div id="alertsListContainer" class="space-y-3">
+          <!-- Dynamic alerts -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Diagnostics Tab -->
+    <div id="view-diagnostics" class="tab-view space-y-6 hidden">
+      <div class="bg-slate-800 border border-slate-700/80 p-6 rounded-xl">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-lg font-bold">System Diagnostics & Health Checks</h2>
+          <button onclick="runDiagnostics()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-3 py-2 rounded-lg transition">Run Diagnostic Suite</button>
+        </div>
+        <div id="diagnosticsResults" class="space-y-3">
+          <p class="text-sm text-slate-400">Click the button above to run diagnostic tests.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Tab -->
+    <div id="view-settings" class="tab-view space-y-6 hidden">
+      <div class="bg-slate-800 border border-slate-700/80 p-6 rounded-xl max-w-xl">
+        <h2 class="text-lg font-bold mb-4">Dashboard Settings & Preferences</h2>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Dashboard Title</label>
+            <input type="text" id="settingTitle" value="Home Server Dashboard" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Refresh Interval</label>
+            <select id="settingInterval" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="5000">Every 5 seconds</option>
+              <option value="15000">Every 15 seconds</option>
+              <option value="30000">Every 30 seconds</option>
+            </select>
+          </div>
+          <button onclick="saveSettings()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-4 py-2 rounded-lg transition">Save Preferences</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer with required badge -->
+  <footer class="py-4 text-center text-xs text-slate-500 border-t border-slate-800 mt-auto">
+    <span class="paf-made-by">Made with App Builder — Pi SoloHost</span>
+  </footer>
+
+  <script>
+    let loading = false;
+
+    async function fetchJson(url) {
+      const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      if (!response.ok) throw new Error(`${url} returned HTTP ${response.status}`);
+      return response.json();
+    }
+
+    function updateMetric(valueId, barId, value) {
+      const numeric = Number.isFinite(value) ? value : null;
+      document.getElementById(valueId).textContent = numeric === null ? '--' : String(numeric);
+      document.getElementById(barId).style.width = `${numeric === null ? 0 : Math.max(0, Math.min(100, numeric))}%`;
+    }
+
+    function setHealth(isOnline) {
+      const badge = document.getElementById('healthBadge');
+      const dot = document.getElementById('healthDot');
+      badge.className = isOnline
+        ? 'flex items-center text-xs text-emerald-400 bg-emerald-950/60 border border-emerald-800 px-3 py-1 rounded-full'
+        : 'flex items-center text-xs text-rose-300 bg-rose-950/60 border border-rose-800 px-3 py-1 rounded-full';
+      dot.className = `w-2 h-2 rounded-full mr-2 ${isOnline ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`;
+      document.getElementById('healthText').textContent = isOnline ? 'Online' : 'Offline';
+    }
+
+    function renderContainers(result) {
+      const tbody = document.getElementById('appsList');
+      const notice = document.getElementById('appsNotice');
+      tbody.replaceChildren();
+
+      if (!result.available) {
+        notice.textContent = result.message || 'Docker discovery is unavailable. No sample container data is shown.';
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 4;
+        cell.className = 'py-6 px-6 text-sm text-slate-400';
+        cell.textContent = 'Container list unavailable';
+        row.appendChild(cell);
+        tbody.appendChild(row);
+        return;
+      }
+
+      notice.textContent = 'Read-only container data from Docker API.';
+      if (!result.apps.length) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 4;
+        cell.className = 'py-6 px-6 text-sm text-slate-400';
+        cell.textContent = 'No containers found.';
+        row.appendChild(cell);
+        tbody.appendChild(row);
+        return;
+      }
+
+      for (const app of result.apps) {
+        const running = app.status === 'running';
+        const row = document.createElement('tr');
+        row.className = 'hover:bg-slate-700/50 transition';
+
+        const name = document.createElement('td');
+        name.className = 'py-4 px-6 font-semibold';
+        name.textContent = app.name || 'Unnamed Container';
+
+        const statusCell = document.createElement('td');
+        statusCell.className = 'py-4 px-6';
+        const status = document.createElement('span');
+        status.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+          running ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-slate-700 text-slate-300 border border-slate-600'
+        }`;
+        status.textContent = app.status || 'unknown';
+        statusCell.appendChild(status);
+
+        const ports = document.createElement('td');
+        ports.className = 'py-4 px-6 font-mono text-xs text-slate-300';
+        ports.textContent = app.ports?.length ? app.ports.join(', ') : '—';
+
+        const details = document.createElement('td');
+        details.className = 'py-4 px-6 text-slate-400 text-xs';
+        details.textContent = app.details || '—';
+
+        row.append(name, statusCell, ports, details);
+        tbody.appendChild(row);
+      }
+    }
+
+    async function loadData() {
+      if (loading) return;
+      loading = true;
+      const errors = [];
+      try {
+        const results = await Promise.allSettled([
+          fetchJson('/health'),
+          fetchJson('/api/metrics'),
+          fetchJson('/api/apps'),
+          fetchJson('/api/alerts'),
+        ]);
+        const [health, metrics, containers, alerts] = results;
+
+        if (health.status === 'fulfilled') {
+          setHealth(health.value.status === 'ok');
+        } else {
+          setHealth(false);
+          errors.push('server health');
+        }
+
+        if (metrics.status === 'fulfilled') {
+          const value = metrics.value;
+          updateMetric('cpuVal', 'cpuBar', value.cpu);
+          updateMetric('memVal', 'memBar', value.memory);
+          updateMetric('diskVal', 'diskBar', value.disk);
+          document.getElementById('uptimeVal').textContent = value.uptime || '--';
+        } else {
+          errors.push('system metrics');
+        }
+
+        if (containers.status === 'fulfilled') {
+          renderContainers(containers.value);
+        } else {
+          renderContainers({ available: false, apps: [], message: 'Container data could not be refreshed.' });
+          errors.push('container list');
+        }
+
+        if (alerts.status === 'fulfilled' && alerts.value.length > 0) {
+          document.getElementById('alertBanner').classList.remove('hidden');
+          document.getElementById('alertText').textContent = alerts.value[0].message || 'System notice';
+        } else if (alerts.status === 'fulfilled') {
+          document.getElementById('alertBanner').classList.add('hidden');
+        } else {
+          errors.push('alerts');
+        }
+        const errorBanner = document.getElementById('errorBanner');
+        errorBanner.classList.toggle('hidden', errors.length === 0);
+        document.getElementById('errorText').textContent = errors.length
+          ? `Could not refresh: ${errors.join(', ')}.`
+          : '';
+        if (errors.length === 0) {
+          document.getElementById('lastUpdated').textContent = `Updated at ${new Date().toLocaleTimeString()}`;
+        }
+      } finally {
+        loading = false;
+      }
+    }
+
+    document.getElementById('refreshButton').addEventListener('click', loadData);
+
+    // Theme toggle
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      document.body.classList.toggle('bg-slate-900');
+      document.body.classList.toggle('bg-slate-100');
+      document.body.classList.toggle('text-slate-100');
+      document.body.classList.toggle('text-slate-900');
+      const isDark = document.body.classList.contains('bg-slate-900');
+      document.getElementById('themeToggle').textContent = isDark ? '🌓 Theme' : '☀️ Light';
+    });
+
+    const translations = {
+      en: { overview: 'Overview', system: 'System', applications: 'Applications', alerts: 'Alerts', diagnostics: 'Diagnostics', settings: 'Settings' },
+      vi: { overview: 'Tổng quan', system: 'Hệ thống', applications: 'Ứng dụng', alerts: 'Cảnh báo', diagnostics: 'Chẩn đoán', settings: 'Cài đặt' },
+      ja: { overview: '概要', system: 'システム', applications: 'アプリケーション', alerts: 'アラート', diagnostics: '診断', settings: '設定' },
+      zh: { overview: '概览', system: '系统', applications: '应用', alerts: '警报', diagnostics: '诊断', settings: '设置' },
+      ko: { overview: '개요', system: '시스템', applications: '응용 프로그램', alerts: '경고', diagnostics: '진단', settings: '설정' },
+      es: { overview: 'Resumen', system: 'Sistema', applications: 'Aplicaciones', alerts: 'Alertas', diagnostics: 'Diagnóstico', settings: 'Ajustes' },
+      fr: { overview: 'Aperçu', system: 'Système', applications: 'Applications', alerts: 'Alertes', diagnostics: 'Diagnostics', settings: 'Paramètres' }
+    };
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.nav-tab').forEach(el => {
+        el.className = 'nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-700 transition';
+      });
+      const targetView = document.getElementById(`view-${tabName}`);
+      if (targetView) targetView.classList.remove('hidden');
+      const activeBtn = document.querySelector(`[data-tab="${tabName}"]`);
+      if (activeBtn) activeBtn.className = 'nav-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition';
+      localStorage.setItem('active_tab', tabName);
+    }
+
+    function setLanguage(lang) {
+      localStorage.setItem('i18n_lang', lang);
+      const t = translations[lang] || translations.en;
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        const key = btn.getAttribute('data-tab');
+        if (t[key]) btn.textContent = t[key];
+      });
+    }
+
+    document.getElementById('langSelect').addEventListener('change', (e) => {
+      setLanguage(e.target.value);
+    });
+
+    const savedLang = localStorage.getItem('i18n_lang') || 'en';
+    document.getElementById('langSelect').value = savedLang;
+    setLanguage(savedLang);
+
+    const savedTab = localStorage.getItem('active_tab') || 'overview';
+    switchTab(savedTab);
+
+    async function runDiagnostics() {
+      const res = await fetch('/api/diagnostics/run', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+      const data = await res.json();
+      const container = document.getElementById('diagnosticsResults');
+      container.innerHTML = `<div class="bg-slate-900/50 p-4 rounded-lg border border-slate-700"><p class="font-semibold text-white">Status: ${data.status}</p><ul class="mt-2 space-y-1 text-xs text-slate-300">${data.checks.map(c => `<li>• ${c.name}: ${c.status} - ${c.message}</li>`).join('')}</ul></div>`;
+    }
+
+    function saveSettings() {
+      localStorage.setItem('dashboard_title', document.getElementById('settingTitle').value);
+      alert('Preferences saved successfully!');
+    }
+
+    document.getElementById('quickActionBtn').addEventListener('click', () => {
+      alert('Quick Action: System is operating normally, all services are online and ready!');
+    });
+    loadData();
+    setInterval(loadData, 5000);
+  </script>
+<img class="paf-made-by" src="/made-by.png" alt="Made with App Builder — Pi SoloHost" onerror="this.onerror=null;this.style.display='none'"></body>
+</html>

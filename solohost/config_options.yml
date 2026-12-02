@@ -1,0 +1,7 @@
+title: "Home Server Dashboard"
+eyebrow: SoloHost App
+description: "Tạo cho tôi app : Home Server Dashboard     dashboard quản lý SoloHost hiển thị trạng thái server, tài nguyên, app đang chạy và cảnh báo."
+footer_hint: Ready to run on Pi Desktop SoloHost.
+output_file: .env
+after_save: Saved. Start the app from SoloHost.
+fields: []
